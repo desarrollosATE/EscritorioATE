@@ -1,0 +1,18 @@
+# Artefactos producidos por las distintas propuestas de empaquetado
+node_modules/
+target/
+src-tauri/target/
+out/
+build/
+dist-installer/
+*.msi
+*.exe
+*.msix
+*.appx
+*.log
+
+# Archivos del sistema y editores
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
