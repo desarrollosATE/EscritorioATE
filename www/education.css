@@ -1,0 +1,77 @@
+.family-note {
+  margin: 0 0 1rem;
+  padding: 1.25rem 1.35rem;
+  border-left: 6px solid var(--orange);
+  border-radius: var(--radius);
+  background: var(--orange-soft);
+}
+
+.family-note h2 {
+  margin: 0 0 .45rem;
+  font-size: 1.2rem;
+}
+
+.family-note p { margin: 0; }
+.objectives { padding-left: 1.6rem; }
+.objectives li { padding: .35rem 0 .7rem .35rem; }
+.objectives li::marker { font-weight: 800; color: var(--orange); }
+.resource-list { display: grid; gap: .65rem; padding: 0; list-style: none; }
+
+.resource-link {
+  display: flex;
+  flex-direction: column;
+  padding: .85rem 1rem;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  color: var(--blue-dark);
+  text-decoration: none;
+}
+
+.resource-link span { color: var(--muted); font-size: .88rem; }
+.resource-link:hover, .resource-link:focus-visible { border-color: var(--blue); background: var(--blue-soft); }
+.home-grid { margin-top: 1.4rem; }
+.card-link { color: inherit; text-decoration: none; }
+
+.section-intro { max-width: 760px; color: var(--muted); }
+.resource-facts { display: grid; gap: .7rem; margin: 1rem 0; }
+.resource-facts div { padding: .75rem 0; border-bottom: 1px solid var(--line); }
+.resource-facts dt { font-weight: 800; }
+.resource-facts dd { margin: .15rem 0 0; color: var(--muted); }
+.section-map { margin: 2rem 0; }
+.section-map > h2 { margin-bottom: 1rem; }
+.map-card { min-height: 150px; }
+.map-card h3 { font-size: 1.12rem; }
+.section-zone { margin: 3.2rem 0; padding-top: .2rem; }
+.section-zone + .section-zone { padding-top: 2.5rem; border-top: 1px solid var(--line); }
+.zone-head { max-width: 780px; margin-bottom: 1.2rem; }
+.zone-head h2 { margin: .15rem 0 .35rem; font-size: clamp(1.55rem, 4vw, 2.2rem); }
+.zone-head p:not(.eyebrow) { margin: 0; color: var(--muted); }
+.inventory-count { margin-top: auto!important; padding-top: .8rem; font-size: .9rem; }
+.inventory-count strong { color: var(--ink); font-size: 1.12rem; }
+.compact-grid .card { min-height: 165px; }
+.placeholder-card { border-style: dashed; box-shadow: none; }
+.ecosystem-list { display: grid; gap: .8rem; }
+.ecosystem-card { border: 1px solid var(--line); border-radius: 15px; background: white; overflow: hidden; }
+.ecosystem-card summary { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 1rem 1.15rem; cursor: pointer; }
+.ecosystem-card summary::marker { content: ''; }
+.ecosystem-card summary span:first-child { display: grid; }
+.ecosystem-card summary small { color: var(--muted); font-weight: normal; }
+.ecosystem-card > p { margin: 0; padding: 0 1.15rem 1rem; color: var(--muted); }
+.inventory-resources,.online-links { margin: 0; padding: 0 1.15rem 1.15rem; list-style: none; }
+.inventory-resources li { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: .75rem 0; border-top: 1px solid var(--line); }
+.inventory-resources li span { display: grid; }
+.inventory-resources small { color: var(--muted); }
+.inventory-resources a { flex: 0 0 auto; color: var(--blue-dark); font-weight: 800; text-decoration: none; }
+.online-links { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: .7rem; }
+.online-links a { display: grid; height: 100%; padding: .85rem; border: 1px solid var(--line); border-radius: 11px; color: var(--ink); text-decoration: none; }
+.online-links a:hover,.online-links a:focus-visible { border-color: var(--blue); background: var(--blue-soft); }
+.online-links span { color: var(--muted); font-size: .84rem; }
+.more-count { font-size: .88rem; }
+.work-note { margin-bottom: 1rem; padding: 1rem 1.15rem; border-left: 5px solid var(--violet); border-radius: 12px; background: var(--violet-soft); }
+.work-note p { margin: .25rem 0 0; }
+.inventory-summary { display: grid; grid-template-columns: repeat(3,1fr); gap: .8rem; margin: 1rem 0 1.5rem; }
+.inventory-summary div { display: grid; padding: 1rem; border-radius: 14px; background: white; border: 1px solid var(--line); }
+.inventory-summary strong { font-size: 1.7rem; color: var(--blue-dark); }
+.inventory-summary span { color: var(--muted); font-size: .86rem; }
+.single-file-note { max-width: 760px; margin: 2rem auto 6rem; padding: 1rem 1.2rem; color: var(--muted); }
+@media(max-width:700px){.online-links{grid-template-columns:1fr}.inventory-summary{grid-template-columns:1fr}.inventory-resources li{align-items:flex-start;flex-direction:column}.section-zone{margin:2.4rem 0}}

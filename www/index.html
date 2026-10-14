@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Escritorio ATE Santa Fe: recorridos sobre derechos, trabajo, tecnología, salud, educación e identidad sindical, con acceso a los documentos originales aportados por sus referentes.">
+  <meta name="theme-color" content="#0054a6">
+  <title>Escritorio ATE</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%230054a6'/%3E%3Ctext x='32' y='41' fill='white' text-anchor='middle' font-family='Arial' font-size='24' font-weight='700'%3EATE%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="education.css">
+</head>
+<body>
+  <a class="skip" href="#contenido">Saltar al contenido</a>
+  <header class="topbar">
+    <button class="icon-button" id="back" aria-label="Volver" hidden>←</button>
+    <button class="brand" data-route="home" aria-label="Ir al inicio"><span class="brand-mark">ATE</span><span>Escritorio ATE</span></button>
+    <nav class="section-nav" aria-label="Secciones de Escritorio ATE">
+      <button data-route="digital" data-nav-section="tecnologia">Tecnología</button>
+      <button data-route="institutional" data-section="identidad" data-nav-section="identidad">Identidad</button>
+      <button data-route="institutional" data-section="derechos" data-nav-section="derechos">Derechos</button>
+      <button data-route="institutional" data-section="salario" data-nav-section="salario">Salario</button>
+      <button data-route="health" data-nav-section="salud">Salud</button>
+      <button data-route="education" data-nav-section="educacion">Educación</button>
+    </nav>
+    <button class="mobile-menu-button" id="mobile-menu-button" aria-controls="mobile-menu" aria-expanded="false">Secciones</button>
+  </header>
+  <nav class="mobile-menu" id="mobile-menu" aria-label="Secciones de Escritorio ATE" hidden>
+    <button data-route="digital" data-nav-section="tecnologia">Nuevas ciudadanías y tecnología</button>
+    <button data-route="institutional" data-section="identidad" data-nav-section="identidad">Nuestra identidad y nuestra obra</button>
+    <button data-route="institutional" data-section="derechos" data-nav-section="derechos">Legislación y derechos fundamentales</button>
+    <button data-route="institutional" data-section="salario" data-nav-section="salario">Tu salario y tu futuro</button>
+    <button data-route="health" data-nav-section="salud">Salud y bienestar</button>
+    <button data-route="education" data-nav-section="educacion">Educación y herramientas para la vida</button>
+  </nav>
+  <main id="contenido" tabindex="-1"></main>
+  <button class="back-to-top" id="back-to-top" aria-label="Volver arriba">↑<span>Arriba</span></button>
+  <nav class="bottom-nav" aria-label="Navegación principal">
+    <button data-route="home"><span aria-hidden="true">⌂</span>Inicio</button>
+    <button data-route="digital"><span aria-hidden="true">▣</span>Empezá por acá</button>
+    <button data-route="education"><span aria-hidden="true">◇</span>Aprender</button>
+  </nav>
+  <script src="data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
