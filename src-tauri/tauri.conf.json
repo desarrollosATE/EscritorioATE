@@ -1,0 +1,42 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Escritorio ATE",
+  "version": "0.1.0",
+  "identifier": "ar.org.ate.escritorio",
+  "build": {
+    "frontendDist": "../www"
+  },
+  "app": {
+    "windows": [
+      {
+        "title": "Escritorio ATE",
+        "url": "app-asset://localhost/index.html",
+        "width": 1280,
+        "height": 800,
+        "resizable": true,
+        "maximized": true,
+        "fullscreen": false,
+        "decorations": true
+      }
+    ],
+    "security": {
+      "csp": null
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": "all",
+    "icon": [
+      "icons/icon.ico"
+    ],
+    "windows": {
+      "wix": {
+        "language": "es-ES"
+      },
+      "nsis": {
+        "displayLanguageSelector": false,
+        "installerHooks": "nsis/installer.nsh"
+      }
+    }
+  }
+}

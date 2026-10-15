@@ -40,7 +40,60 @@
     <button data-route="digital"><span aria-hidden="true">▣</span>Empezá por acá</button>
     <button data-route="education"><span aria-hidden="true">◇</span>Aprender</button>
   </nav>
+
+  <!-- Panel flotante de Estado y Actualizaciones Editoriales -->
+  <aside id="ate-updater-panel" style="position: fixed; bottom: 70px; right: 16px; background: #ffffff; border: 1px solid #d1d5db; border-radius: 8px; padding: 10px 14px; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15); font-family: system-ui, -apple-system, sans-serif; font-size: 13px; z-index: 1000; display: flex; align-items: center; gap: 10px;">
+    <div style="color: #1f2937;">
+      <strong>Edición:</strong> <span id="ate-version-label" style="color: #0054a6; font-weight: 600;">Consultando...</span>
+    </div>
+    <button id="ate-update-btn" style="background: #0054a6; color: #ffffff; border: none; padding: 6px 12px; border-radius: 4px; cursor: pointer; font-size: 12px; font-weight: 500;">
+      Buscar actualización
+    </button>
+    <span id="ate-update-status" style="display: none; font-size: 12px; max-width: 260px;"></span>
+  </aside>
+
   <script src="data.js"></script>
   <script src="app.js"></script>
+  <script src="tauri-bridge.js"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', async () => {
+      const versionLabel = document.getElementById('ate-version-label');
+      const updateBtn = document.getElementById('ate-update-btn');
+      const statusLabel = document.getElementById('ate-update-status');
+
+      if (window.EscritorioATE) {
+        const version = await window.EscritorioATE.obtenerVersion();
+        versionLabel.textContent = version;
+      }
+
+      updateBtn.addEventListener('click', async () => {
+        // Endpoint del manifiesto (en desarrollo apunta al mock local)
+        const manifestUrl = 'http://localhost:8080/manifest.json';
+
+        updateBtn.disabled = true;
+        updateBtn.style.opacity = '0.6';
+        updateBtn.style.cursor = 'not-allowed';
+        statusLabel.style.display = 'inline';
+        statusLabel.style.color = '#4b5563';
+        statusLabel.textContent = 'Descargando y verificando SHA-256...';
+
+        try {
+          const resultado = await window.EscritorioATE.actualizarContenido(manifestUrl);
+          statusLabel.style.color = '#15803d';
+          statusLabel.textContent = `¡Instalada versión ${resultado.version}! Recargando...`;
+
+          setTimeout(() => {
+            window.location.reload();
+          }, 1500);
+        } catch (err) {
+          statusLabel.style.color = '#b91c1c';
+          statusLabel.textContent = `Error: ${err}`;
+          updateBtn.disabled = false;
+          updateBtn.style.opacity = '1';
+          updateBtn.style.cursor = 'pointer';
+        }
+      });
+    });
+  </script>
 </body>
 </html>
