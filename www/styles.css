@@ -44,7 +44,7 @@
 .source-table{width:100%;min-width:620px;border-collapse:collapse;font-size:.92rem;line-height:1.45}
 .source-table th,.source-table td{padding:.72rem .8rem;border-right:1px solid var(--line);border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
 .source-table tr>*:last-child{border-right:0}.source-table tbody tr:last-child>*{border-bottom:0}
-.source-table thead th{background:var(--blue-dark);color:#fff;font-weight:800}
-.source-table tbody th{min-width:150px;background:#eef4fb;color:var(--ink);font-weight:700}
+.source-table thead th{background:var(--blue-dark);color:#fff;font-weight:400}
+.source-table tbody th{min-width:150px;background:#eef4fb;color:var(--ink);font-weight:500}
 .source-table tbody tr:nth-child(even) td{background:#f8fafc}
 @media(max-width:700px){.source-table{font-size:.85rem}.source-table th,.source-table td{padding:.62rem .68rem}}
