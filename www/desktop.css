@@ -179,6 +179,13 @@ main{padding-top:clamp(30px,3.4vw,54px)}
 .plain-reading-section,.module-part{scroll-margin-top:92px}
 .plain-reading-section>h2{max-width:35ch;margin:.15rem 0 1.05rem;letter-spacing:-.02em}
 .plain-reading-section>p,.plain-reading-section>.source-paragraph,.plain-reading-section>.source-list{max-width:78ch}
+main[data-theme="salario"] .source-paragraph{margin:.75rem 0;line-height:1.72}
+main[data-theme="salario"] .source-list{margin:.45rem 0 1rem;padding-left:1.5rem}
+main[data-theme="salario"] .source-list li{margin:.18rem 0;padding-left:.18rem;line-height:1.55}
+main[data-theme="salario"] .source-list-item-depth-1{margin-left:1.2rem;list-style-type:circle}
+main[data-theme="salario"] .source-term{color:var(--section-color);font-weight:650}
+main[data-theme="salario"] .source-subheading{max-width:68ch;margin:1.55rem 0 .55rem;color:var(--section-color);font-size:1.12rem;line-height:1.35}
+main[data-theme="salario"] .source-level-3{font-size:1rem}
 .legislation-entry{margin-top:2rem}.legislation-entry .zone-head{padding-bottom:1.15rem;border-bottom:1px solid var(--line)}
 @media(max-width:1023px){
   .home-grid,.module-grid{display:grid}

@@ -46,5 +46,7 @@
 .source-table tr>*:last-child{border-right:0}.source-table tbody tr:last-child>*{border-bottom:0}
 .source-table thead th{background:var(--blue-dark);color:#fff;font-weight:400}
 .source-table tbody th{min-width:150px;background:#eef4fb;color:var(--ink);font-weight:500}
+.source-table--narrow-first{table-layout:fixed}
+.source-table--narrow-first tr>*:first-child{width:6rem;min-width:0;white-space:nowrap}
 .source-table tbody tr:nth-child(even) td{background:#f8fafc}
 @media(max-width:700px){.source-table{font-size:.85rem}.source-table th,.source-table td{padding:.62rem .68rem}}
