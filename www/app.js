@@ -11,7 +11,18 @@ const readingProgress=document.querySelector('.reading-progress');
 const readingProgressFill=document.querySelector('#reading-progress-fill');
 let readingTargets=[];
 let readingFrame=0;
-const VISUAL_ICONS={tecnologia:'assets/visual/tecnologia.png',identidad:'assets/visual/identidad.png',legislacion:'assets/visual/legislacion.png',salario:'assets/visual/salario.png',salud:'assets/visual/salud.png',educ:'assets/visual/educ.png'};
+const HOME_VISUALS={
+  tecnologia:{background:'assets/visual/btn_tecnologia.png',button:'assets/visual/btn_tecnologia_ing.png'},
+  identidad:{background:'assets/visual/btn_identidad.png',button:'assets/visual/btn_identidad_ingresar.png'},
+  legislacion:{background:'assets/visual/btn_legislacion.png',button:'assets/visual/btn_legislacion_ingresar.png'},
+  salario:{background:'assets/visual/btn_salario.png',button:'assets/visual/btn_salario_ingresar.png'},
+  salud:{background:'assets/visual/btn_salud.png',button:'assets/visual/btn_salud_ingresar.png'},
+  educ:{background:'assets/visual/btn_educ.png',button:'assets/visual/btn_educ_ingresar.png'},
+};
+const searchForm=document.querySelector('#site-search-form');
+const searchInput=document.querySelector('#site-search-input');
+let searchEntries;
+let searchResults=[];
 const welcomeDialog=document.querySelector('#notebook-welcome');
 const welcomeDismiss=document.querySelector('#welcome-dismiss');
 let welcomeSeenThisSession=false;
@@ -94,10 +105,18 @@ const toolResourcesBlock=resources=>`<section class="article-footer-block tool-r
 const siblingNavigation=(sectionId,currentId)=>{const routes=DATA.institutional_experience.sections[sectionId]?.routes||[];if(routes.length<2)return '';return `<nav class="sibling-nav" aria-label="Otros recorridos de la sección"><h2>También en esta sección</h2><div>${routes.map(route=>route.id===currentId?`<span class="sibling-link active" aria-current="page">${escapeHtml(route.title)}</span>`:`<button class="sibling-link" data-route="institutional-route" data-section="${sectionId}" data-id="${route.id}">${escapeHtml(route.title)}</button>`).join('')}</div></nav>`};
 
 function card(title,text,route,extra='',accent='',visual=''){
-  return `<button class="card home-card ${accent}" data-route="${route}" ${extra}>${visual?`<img class="home-card-icon" src="${VISUAL_ICONS[visual]}" alt="">`:''}<h2>${escapeHtml(title)}</h2><p>${escapeHtml(text)}</p>${cardArrow()}</button>`;
+  const artwork=HOME_VISUALS[visual];
+  return `<button class="card home-card ${accent}" data-route="${route}" ${extra} style="--card-art:url('${artwork.background}')"><span class="home-card-copy"><h2>${escapeHtml(title)}</h2><p>${escapeHtml(text)}</p></span><img class="home-card-enter" src="${artwork.button}" alt="" aria-hidden="true"></button>`;
 }
 function shell(crumb,title,subtitle,body){const breadcrumb=crumb&&crumb!=='Inicio'?`<p class="breadcrumb">${escapeHtml(crumb)}</p>`:'';return `<header class="page-head">${breadcrumb}<h1>${escapeHtml(title)}</h1><p>${escapeHtml(subtitle)}</p></header>${body}`}
-function home(){return `<section class="hero desktop-hero"><h1>Bienvenida, bienvenido a Escritorio ATE</h1><p>Información, materiales y herramientas para tu vida laboral, social y personal. Podés recorrer los contenidos también sin conexión.</p></section><section class="grid home-grid" aria-label="Secciones de Escritorio ATE">${card('Nuevas ciudadanías y tecnología','Notebook, inteligencia artificial, vida digital y herramientas para trabajar.','digital','','theme-technology','tecnologia')}${card('Nuestra identidad y nuestra obra','Historia, cultura, formación y acción social de ATE Santa Fe.','institutional','data-section="identidad"','theme-identity','identidad')}${card('Legislación y derechos fundamentales','Normas laborales, derechos humanos, igualdad y protección integral.','institutional','data-section="derechos"','theme-legislation','legislacion')}${card('Tu salario y tu futuro','Salario, seguridad social, IAPOS, jubilaciones y protección mutual.','institutional','data-section="salario"','theme-salary','salario')}${card('Salud y bienestar','Información y recursos para comprender, prevenir y cuidar la salud.','health','','theme-health','salud')}${card('Educación y herramientas para la vida','Orientaciones y recursos para acompañar trayectorias educativas.','education','','theme-education','educ')}</section>`}
+function home(){return `<section class="hero desktop-hero"><div class="desktop-hero-copy"><h1>Bienvenida, bienvenido a Escritorio ATE</h1><p>Información, materiales y herramientas para tu vida laboral, social y personal. Podés recorrer los contenidos también sin conexión.</p></div></section><section class="grid home-grid" aria-label="Secciones de Escritorio ATE">${card('Nuevas ciudadanías y tecnología','Notebook, inteligencia artificial, vida digital y herramientas para trabajar.','digital','','theme-technology','tecnologia')}${card('Nuestra identidad y nuestra obra','Historia, cultura, formación y acción social de ATE Santa Fe.','institutional','data-section="identidad"','theme-identity','identidad')}${card('Legislación y derechos fundamentales','Normas laborales, derechos humanos, igualdad y protección integral.','institutional','data-section="derechos"','theme-legislation','legislacion')}${card('Tu salario y tu futuro','Salario, seguridad social, IAPOS, jubilaciones y protección mutual.','institutional','data-section="salario"','theme-salary','salario')}${card('Salud y bienestar','Información y recursos para comprender, prevenir y cuidar la salud.','health','','theme-health','salud')}${card('Educación y herramientas para la vida','Orientaciones y recursos para acompañar trayectorias educativas.','education','','theme-education','educ')}</section>`}
+function searchPage(query){
+  const found=window.ATE_SEARCH.find(searchEntries||[],query);
+  searchResults=found.results;
+  const count=found.total===1?'1 resultado':`${found.total} resultados`;
+  const cards=found.results.map((item,index)=>`<button type="button" class="search-result" data-search-result="${index}"><span class="search-result-section">${escapeHtml(item.section)}</span><strong>${escapeHtml(item.title)}</strong><span class="search-result-snippet">${escapeHtml(item.snippet)}</span><span class="search-result-arrow" aria-hidden="true">→</span></button>`).join('');
+  return `<section class="search-page"><header class="page-head"><h1>Resultados de búsqueda</h1><p><strong>${escapeHtml(count)}</strong> para «${escapeHtml(query)}». Se muestran hasta 30 resultados del contenido disponible en la notebook.</p></header>${cards?`<div class="search-results">${cards}</div>`:'<p>No encontramos esa cadena en los recorridos disponibles. Probá con otra palabra o una expresión más corta.</p>'}</section>`;
+}
 const technologyModules=()=>DATA.route.modules.filter(module=>['m0','m1','m2','m3-tools','m4-publica'].includes(module.id)).sort((a,b)=>Number(a.number)-Number(b.number));
 const moduleNavigation=activeId=>`<nav class="sibling-nav module-nav" aria-label="Otros módulos de Nuevas ciudadanías y tecnología"><h2>También en esta sección</h2><div>${technologyModules().map(module=>module.id===activeId?`<span class="sibling-link active" aria-current="page">${escapeHtml(module.title)}</span>`:`<button class="sibling-link" data-route="module" data-id="${module.id}">${escapeHtml(module.title)}</button>`).join('')}</div></nav>`;
 const modulePieceNavigation=(module,currentId)=>`<nav class="sibling-nav" aria-label="Otros contenidos del módulo"><h2>También en este módulo</h2><div>${module.pieces.map(item=>item.id===currentId?`<span class="sibling-link active" aria-current="page">${escapeHtml(item.title)}</span>`:`<button class="sibling-link" data-route="digital-entry" data-id="${item.id}">${escapeHtml(item.title)}</button>`).join('')}</div></nav>`;
@@ -175,13 +194,14 @@ function trainingTimeline(){const t=DATA.identity.timeline;const sections=t.eras
 function institutionalPage(id){return id==='identidad'?identity():id==='derechos'?legislation():sectionLanding(id)}
 function soon(title){return shell('Inicio',title,'Esta sección forma parte del proyecto y se incorporará en una próxima etapa.',`<div class="empty"><span class="tag soon">Próximamente</span><h2>Estamos preparando este espacio</h2><p>Ya podés recorrer las secciones que tienen contenidos en revisión.</p><button class="button" data-route="home">Volver al inicio</button></div>`)}
 function closeReadingIndex(restoreFocus=false){readingIndex.hidden=true;readingIndexToggle.setAttribute('aria-expanded','false');if(restoreFocus)readingIndexToggle.focus({preventScroll:true})}
+function openReadingIndex(focusCurrent=false){if(readingIndexToggle.hidden)return;readingIndex.hidden=false;readingIndexToggle.setAttribute('aria-expanded','true');if(focusCurrent)readingIndex.querySelector('[aria-current="location"]')?.focus({preventScroll:true})}
 function updateReadingPosition(){readingFrame=0;if(readingPosition.hidden)return;const marker=readingPosition.getBoundingClientRect().bottom+16;let current=0;for(let index=0;index<readingTargets.length;index++){if(readingTargets[index].element.getBoundingClientRect().top<=marker)current=index;else break}readingCurrentPart.textContent=readingTargets[current].title;readingIndex.querySelectorAll('button').forEach((button,index)=>{button.classList.toggle('active',index===current);if(index===current)button.setAttribute('aria-current','location');else button.removeAttribute('aria-current')});const article=main.querySelector('article');if(article){const start=article.getBoundingClientRect().top+window.scrollY;const end=start+article.offsetHeight-window.innerHeight;const fraction=end>start?Math.min(1,Math.max(0,(window.scrollY-start)/(end-start))):0;readingProgressFill.style.width=`${Math.round(fraction*100)}%`}}
 function scheduleReadingPosition(){if(!readingFrame)readingFrame=requestAnimationFrame(updateReadingPosition)}
-function setupReadingPosition(){closeReadingIndex();readingTargets=[...main.querySelectorAll('.plain-reading-section[id],.module-part[id]')].map(element=>{const mapped=main.querySelector(`.content-map [data-reading-target="${element.id}"] strong`);return {element,title:mapped?.firstChild?.textContent.trim()||element.querySelector('h2')?.textContent.trim()||element.querySelector('.reading-group-badge')?.textContent.trim()||''}}).filter(item=>item.title);const article=main.querySelector('article');const hasIndex=Boolean(article&&readingTargets.length>=2);readingPosition.classList.toggle('has-index',hasIndex);readingArticleTitle.textContent=main.querySelector('.article-head h1,.page-head h1,h1')?.textContent.trim()||'';readingCurrentPart.textContent='';readingIndexToggle.hidden=!hasIndex;readingProgress.hidden=!hasIndex;readingIndex.replaceChildren(...(hasIndex?readingTargets:[]).map(item=>{const button=document.createElement('button');button.type='button';button.dataset.readingTarget=item.element.id;button.textContent=item.title;return button}));readingPosition.hidden=state.route==='home';if(hasIndex)scheduleReadingPosition()}
+function setupReadingPosition(){closeReadingIndex();readingTargets=[...main.querySelectorAll('.plain-reading-section[id],.module-part[id]')].map(element=>{const mapped=main.querySelector(`.content-map [data-reading-target="${element.id}"] strong`);return {element,title:mapped?.firstChild?.textContent.trim()||element.querySelector('h2')?.textContent.trim()||element.querySelector('.reading-group-badge')?.textContent.trim()||''}}).filter(item=>item.title);const article=main.querySelector('article');const hasIndex=Boolean(article&&readingTargets.length>=2);readingPosition.classList.toggle('has-index',hasIndex);readingArticleTitle.textContent=main.querySelector('.article-head h1,.page-head h1,h1')?.textContent.trim()||'';readingCurrentPart.textContent='';readingIndexToggle.hidden=!hasIndex;readingProgress.hidden=!hasIndex;readingIndex.replaceChildren(...(hasIndex?readingTargets:[]).map(item=>{const button=document.createElement('button');button.type='button';button.dataset.readingTarget=item.element.id;button.textContent=item.title;return button}));readingPosition.hidden=['home','institutional','digital','health','education','search'].includes(state.route);if(hasIndex)scheduleReadingPosition()}
 function render(route,params={},push=true){
   if(push&&state.route)state.history.push({route:state.route,params:state.params});
   state.route=route;state.params=params;
-  const views={home:()=>home(),institutional:()=>institutionalPage(params.section),'institutional-route':()=>institutionalRoute(params.section,params.id),digital:()=>digital(),module:()=>modulePage(params.id),education:()=>education(),primary:()=>primary(),cycle:()=>cyclePage(params.cycle),'education-entry':()=>eduEntry(params.id),'online-entry':()=>onlineEntry(params.id),health:()=>health(),'health-route':()=>healthRoute(params.id),'manual-page':()=>manualPage(params.page,params.title,params.summary),'digital-entry':()=>digitalEntry(params.id),'identity-story':()=>identityStory(params.id),'training-timeline':()=>trainingTimeline(),'ate-document':()=>ateDocument(params.id),'ate-history':()=>ateHistory(),soon:()=>soon(params.title)};
+  const views={home:()=>home(),search:()=>searchPage(params.query),institutional:()=>institutionalPage(params.section),'institutional-route':()=>institutionalRoute(params.section,params.id),digital:()=>digital(),module:()=>modulePage(params.id),education:()=>education(),primary:()=>primary(),cycle:()=>cyclePage(params.cycle),'education-entry':()=>eduEntry(params.id),'online-entry':()=>onlineEntry(params.id),health:()=>health(),'health-route':()=>healthRoute(params.id),'manual-page':()=>manualPage(params.page,params.title,params.summary),'digital-entry':()=>digitalEntry(params.id),'identity-story':()=>identityStory(params.id),'training-timeline':()=>trainingTimeline(),'ate-document':()=>ateDocument(params.id),'ate-history':()=>ateHistory(),soon:()=>soon(params.title)};
   main.innerHTML=(views[route]||views.home)();
   setupReadingPosition();
   back.hidden=route==='home';
@@ -197,13 +217,32 @@ function render(route,params={},push=true){
   }
 }
 document.addEventListener('click',e=>{const el=e.target.closest('[data-route]');if(!el)return;const identityTarget=el.dataset.identityTarget;render(el.dataset.route,{id:el.dataset.id,module:el.dataset.module,cycle:el.dataset.cycle,title:el.dataset.title,summary:el.dataset.summary,page:el.dataset.page,section:el.dataset.section,part:el.dataset.part});if(identityTarget)requestAnimationFrame(()=>document.getElementById(`identidad-${identityTarget}`)?.scrollIntoView({behavior:'smooth',block:'start'}))});
+searchForm.addEventListener('submit',event=>{
+  event.preventDefault();
+  const query=searchInput.value.trim();
+  searchInput.setCustomValidity([...query].length<3?'Escribí al menos tres caracteres para buscar.':'');
+  if(!searchInput.reportValidity())return;
+  if(!searchEntries)searchEntries=window.ATE_SEARCH.buildEntries(DATA);
+  render('search',{query});
+});
+searchInput.addEventListener('input',()=>searchInput.setCustomValidity(''));
+document.addEventListener('click',event=>{
+  const trigger=event.target.closest('[data-search-result]');
+  if(!trigger)return;
+  const result=searchResults[Number(trigger.dataset.searchResult)];
+  if(!result)return;
+  render(result.route,result.params);
+  if(result.anchor)requestAnimationFrame(()=>document.getElementById(result.anchor)?.scrollIntoView({behavior:'smooth',block:'start'}));
+});
 document.addEventListener('click',e=>{const action=e.target.closest('[data-action="back"]');if(action)back.click()});
 document.addEventListener('click',e=>{const term=e.target.closest('[data-ui-help]');document.querySelectorAll('[data-ui-help]').forEach(button=>{if(button!==term){button.setAttribute('aria-expanded','false');button.setAttribute('data-ui-dismissed','true')}});if(term){term.removeAttribute('data-ui-dismissed');term.setAttribute('aria-expanded',term.getAttribute('aria-expanded')==='true'?'false':'true')}});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')document.querySelectorAll('[data-ui-help]').forEach(button=>{button.setAttribute('aria-expanded','false');button.setAttribute('data-ui-dismissed','true')})});
 document.addEventListener('focusin',e=>{const term=e.target.closest('[data-ui-help]');if(term)term.removeAttribute('data-ui-dismissed')});
 document.addEventListener('pointerover',e=>{const term=e.target.closest('[data-ui-help]');if(term)term.removeAttribute('data-ui-dismissed')});
 document.addEventListener('click',e=>{const trigger=e.target.closest('[data-reading-target]');if(!trigger)return;const routeId=trigger.dataset.readingRoute;if(routeId&&!(state.route==='institutional-route'&&state.params.section==='derechos'&&state.params.id===routeId)){render('institutional-route',{section:'derechos',id:routeId})}requestAnimationFrame(()=>document.getElementById(trigger.dataset.readingTarget)?.scrollIntoView({behavior:'smooth',block:'start'}))});
-readingIndexToggle.addEventListener('click',()=>{const opening=readingIndex.hidden;readingIndex.hidden=!opening;readingIndexToggle.setAttribute('aria-expanded',String(opening));if(opening)readingIndex.querySelector('[aria-current="location"]')?.focus({preventScroll:true})});
+readingIndexToggle.addEventListener('click',()=>openReadingIndex(true));
+readingIndexToggle.addEventListener('pointerenter',event=>{if(event.pointerType==='mouse')openReadingIndex()});
+readingPosition.addEventListener('pointerleave',event=>{if(event.pointerType==='mouse')closeReadingIndex()});
 readingIndex.addEventListener('click',event=>{if(event.target.closest('[data-reading-target]'))closeReadingIndex()});
 document.addEventListener('click',event=>{if(!readingPosition.contains(event.target))closeReadingIndex()});
 document.addEventListener('keydown',event=>{if(event.key==='Escape'&&!readingIndex.hidden)closeReadingIndex(true)});
