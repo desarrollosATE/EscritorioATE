@@ -15,6 +15,11 @@
   <a class="skip" href="#contenido">Saltar al contenido</a>
   <aside class="desktop-sidebar" aria-label="Navegación de Escritorio ATE">
     <button class="sidebar-brand" data-route="home" aria-label="Ir al inicio de Escritorio ATE"><img src="assets/visual/logo_ate.png" alt="ATE Provincia de Santa Fe"></button>
+    <form class="sidebar-search" id="site-search-form" role="search">
+      <label class="visually-hidden" for="site-search-input">Buscar en Escritorio ATE</label>
+      <input id="site-search-input" type="search" minlength="3" maxlength="120" placeholder="Buscar contenidos" autocomplete="off">
+      <button type="submit" aria-label="Buscar">⌕</button>
+    </form>
     <nav class="sidebar-nav" aria-label="Secciones">
       <button data-route="home" data-nav-section="home"><span class="sidebar-home-icon" aria-hidden="true">⌂</span><span>Inicio</span></button>
       <button data-route="digital" data-nav-section="tecnologia"><img src="assets/visual/tecnologia.png" alt=""><span>Nuevas ciudadanías y tecnología</span></button>
@@ -54,6 +59,7 @@
     <span id="ate-update-status" style="display: none; font-size: 12px; max-width: 260px;"></span>
   </aside>
   <script src="data.js"></script>
+  <script src="search.js"></script>
   <script src="app.js"></script>
   <script src="tauri-bridge.js"></script>
   <script>
