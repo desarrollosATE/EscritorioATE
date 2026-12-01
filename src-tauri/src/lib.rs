@@ -4,10 +4,14 @@ use std::env;
 use std::fs::{self, File};
 use std::io::{self, Read};
 use std::path::PathBuf;
+use std::thread;
 use tauri::http::Response;
-use tauri::Manager;
+use tauri::{Emitter, Manager};
 use winreg::enums::*;
 use winreg::RegKey;
+
+// URL del manifiesto de actualizaciones (cambiar por la URL de ensayo/producción al compilar)
+const MANIFEST_URL: &str = "http://localhost:8080/manifest.json";
 
 // --- ESTRUCTURAS DE DATOS ---
 
@@ -18,7 +22,7 @@ pub struct ManifestUpdate {
     pub sha256: String,
 }
 
-#[derive(Debug, Serialize, Deserialize)]
+#[derive(Debug, Serialize, Deserialize, Clone)]
 pub struct UpdateResponse {
     pub success: bool,
     pub message: String,
@@ -49,18 +53,19 @@ fn obtener_directorio_datos() -> Result<PathBuf, String> {
     Ok(path)
 }
 
-fn obtener_directorio_contenido_activo() -> Option<PathBuf> {
+fn obtener_version_activa_id() -> Option<String> {
     let data_dir = obtener_directorio_datos().ok()?;
     let pointer_file = data_dir.join("active_version.json");
-
-    if !pointer_file.exists() {
-        return None;
-    }
-
     let raw = fs::read_to_string(&pointer_file).ok()?;
     let pointer: ActiveVersionPointer = serde_json::from_str(&raw).ok()?;
+    Some(pointer.current_version)
+}
 
-    let version_dir = data_dir.join("versions").join(&pointer.current_version);
+fn obtener_directorio_contenido_activo() -> Option<PathBuf> {
+    let data_dir = obtener_directorio_datos().ok()?;
+    let current_ver = obtener_version_activa_id()?;
+    let version_dir = data_dir.join("versions").join(&current_ver);
+
     if version_dir.join("index.html").exists() {
         Some(version_dir)
     } else {
@@ -68,30 +73,31 @@ fn obtener_directorio_contenido_activo() -> Option<PathBuf> {
     }
 }
 
-// --- COMANDOS EXPUESTOS ---
+// --- LÓGICA CENTRAL DE ACTUALIZACIÓN ATÓMICA ---
 
-#[tauri::command]
-fn abrir_recurso(ruta: String) -> Result<(), String> {
-    open::that(&ruta).map_err(|e| e.to_string())
-}
+fn ejecutar_ciclo_actualizacion(manifest_url: &str, solo_si_es_nueva: bool) -> Result<Option<UpdateResponse>, String> {
+    // Cliente con timeout corto para no colgar hilos si no hay internet o el servidor no responde
+    let client = reqwest::blocking::Client::builder()
+        .timeout(std::time::Duration::from_secs(15))
+        .build()
+        .map_err(|e| e.to_string())?;
 
-#[tauri::command]
-fn obtener_version_editorial_actual() -> String {
-    if let Some(active_dir) = obtener_directorio_contenido_activo() {
-        if let Some(name) = active_dir.file_name() {
-            return name.to_string_lossy().to_string();
-        }
-    }
-    "fábrica (v1.0.0)".to_string()
-}
-
-#[tauri::command]
-fn actualizar_contenido_editorial(manifest_url: String) -> Result<UpdateResponse, String> {
-    // 1. Manifiesto
-    let manifest: ManifestUpdate = reqwest::blocking::get(&manifest_url)
-        .map_err(|e| format!("Error al obtener manifiesto: {}", e))?
+    // 1. Obtener manifiesto
+    let manifest: ManifestUpdate = client
+        .get(manifest_url)
+        .send()
+        .map_err(|e| format!("Sin conexión o servidor inaccesible: {}", e))?
         .json()
         .map_err(|e| format!("Formato inválido de manifiesto: {}", e))?;
+
+    // Si es consulta automática en segundo plano y ya tenemos esa versión activa, salir sin descargar
+    if solo_si_es_nueva {
+        if let Some(activa) = obtener_version_activa_id() {
+            if activa == manifest.version {
+                return Ok(None);
+            }
+        }
+    }
 
     let data_dir = obtener_directorio_datos()?;
     let downloads_dir = data_dir.join("downloads");
@@ -102,8 +108,14 @@ fn actualizar_contenido_editorial(manifest_url: String) -> Result<UpdateResponse
     let temp_zip_path = downloads_dir.join(format!("{}.zip.tmp", manifest.version));
 
     // 2. Descarga del ZIP
-    let mut response = reqwest::blocking::get(&manifest.package_url)
+    let mut response = client
+        .get(&manifest.package_url)
+        .send()
         .map_err(|e| format!("Error descargando paquete ZIP: {}", e))?;
+
+    if !response.status().is_success() {
+        return Err(format!("El servidor respondió con estado HTTP {}", response.status()));
+    }
 
     let mut temp_file = File::create(&temp_zip_path)
         .map_err(|e| format!("Error creando archivo temporal: {}", e))?;
@@ -134,7 +146,7 @@ fn actualizar_contenido_editorial(manifest_url: String) -> Result<UpdateResponse
         ));
     }
 
-    // 4. Extracción
+    // 4. Extracción en carpeta aislada
     let target_version_dir = versions_dir.join(&manifest.version);
     if target_version_dir.exists() {
         let _ = fs::remove_dir_all(&target_version_dir);
@@ -184,11 +196,41 @@ fn actualizar_contenido_editorial(manifest_url: String) -> Result<UpdateResponse
 
     let _ = fs::remove_file(&temp_zip_path);
 
-    Ok(UpdateResponse {
+    Ok(Some(UpdateResponse {
         success: true,
         message: "Actualización instalada con éxito.".to_string(),
         version: Some(manifest.version),
-    })
+    }))
+}
+
+// --- COMANDOS EXPUESTOS ---
+
+#[tauri::command]
+fn abrir_recurso(ruta: String) -> Result<(), String> {
+    open::that(&ruta).map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+fn obtener_version_editorial_actual() -> String {
+    if let Some(active_dir) = obtener_directorio_contenido_activo() {
+        if let Some(name) = active_dir.file_name() {
+            return name.to_string_lossy().to_string();
+        }
+    }
+    "fábrica (v1.0.0)".to_string()
+}
+
+#[tauri::command]
+fn actualizar_contenido_editorial(manifest_url: Option<String>) -> Result<UpdateResponse, String> {
+    let url = manifest_url.unwrap_or_else(|| MANIFEST_URL.to_string());
+    match ejecutar_ciclo_actualizacion(&url, false)? {
+        Some(res) => Ok(res),
+        None => Ok(UpdateResponse {
+            success: true,
+            message: "Ya contás con la última edición disponible.".to_string(),
+            version: obtener_version_activa_id(),
+        }),
+    }
 }
 
 // --- EJECUCIÓN PRINCIPAL ---
@@ -199,6 +241,21 @@ pub fn run() {
 
     tauri::Builder::default()
         .plugin(tauri_plugin_log::Builder::new().build())
+        .setup(|app| {
+            let app_handle = app.handle().clone();
+
+            // Hilo en segundo plano: consulta actualizaciones al arrancar sin bloquear la UI offline
+            thread::spawn(move || {
+                // Breve pausa para permitir que WebView2 termine de inicializar sus listeners
+                thread::sleep(std::time::Duration::from_secs(3));
+
+                if let Ok(Some(update_info)) = ejecutar_ciclo_actualizacion(MANIFEST_URL, true) {
+                    let _ = app_handle.emit("actualizacion-editorial-lista", update_info);
+                }
+            });
+
+            Ok(())
+        })
         .register_uri_scheme_protocol("app-asset", |ctx, request| {
             let path = request.uri().path();
             let relative_path = path.trim_start_matches('/');
@@ -219,7 +276,7 @@ pub fn run() {
                 }
             }
 
-            // 2. Fallback: Servir los assets empaquetados de fábrica vía ctx.app_handle()
+            // 2. Fallback: Servir los assets empaquetados de fábrica
             let app_handle = ctx.app_handle();
             if let Some(asset) = app_handle.asset_resolver().get(target_file.to_string()) {
                 return Response::builder()
