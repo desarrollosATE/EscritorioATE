@@ -34,6 +34,20 @@
       <button type="button" data-route="favorites" data-nav-personal="favorites"><span aria-hidden="true">☆</span>Favoritos</button>
       <button type="button" data-route="profile" data-nav-personal="profile"><span aria-hidden="true">◯</span>Mi perfil</button>
     </nav>
+
+    <!-- Estado de Edición fijo al pie de la barra lateral -->
+    <div id="sidebar-edition-footer" style="margin-top: 10px; padding: 10px 10px 0; border-top: 1px solid rgba(255, 255, 255, 0.22); color: #ffffff; font-size: 0.82rem; display: flex; flex-direction: column; gap: 8px;">
+      <div style="display: flex; align-items: center; justify-content: space-between; gap: 6px;">
+        <span style="opacity: 0.88;">Edición:</span>
+        <strong id="ate-version-label" style="font-weight: 700; text-align: right;">fábrica (v1.0.0)</strong>
+      </div>
+      <div id="ate-update-ready-box" style="background: rgba(0, 0, 0, 0.22); border-radius: 10px; padding: 9px 10px; display: none; flex-direction: column; gap: 7px;">
+        <span id="ate-update-ready-text" style="font-size: 0.78rem; line-height: 1.3;">Nueva edición disponible.</span>
+        <button id="ate-reload-btn" type="button" style="background: #ffffff; color: #005c1f; border: 0; border-radius: 7px; padding: 6px 10px; font-size: 0.78rem; font-weight: 700; cursor: pointer; text-align: center;">
+          Recargar para aplicar
+        </button>
+      </div>
+    </div>
   </aside>
   <main id="contenido" tabindex="-1"></main>
   <aside class="reading-position" id="reading-position" aria-label="Navegación por subtítulos" hidden>
@@ -69,7 +83,7 @@
       // 1. Obtener versión editorial activa desde Rust
       try {
         const invokeFn = window.__TAURI__?.core?.invoke || window.__TAURI_INTERNALS__?.invoke;
-        if (invokeFn) {
+        if (invokeFn && versionLabel) {
           const version = await invokeFn('obtener_version_editorial_actual');
           if (version) versionLabel.textContent = version;
         }
@@ -82,16 +96,18 @@
       if (typeof listenFn === 'function') {
         listenFn('actualizacion-editorial-lista', (event) => {
           const payload = event.payload;
-          if (payload && payload.version) {
+          if (payload && payload.version && readyBox && readyText) {
             readyText.textContent = `Edición ${payload.version} lista.`;
             readyBox.style.display = 'flex';
           }
         });
       }
 
-      reloadBtn.addEventListener('click', () => {
-        window.location.reload();
-      });
+      if (reloadBtn) {
+        reloadBtn.addEventListener('click', () => {
+          window.location.reload();
+        });
+      }
     })();
   </script>
 </body>

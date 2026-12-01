@@ -314,6 +314,7 @@ main[data-theme]:not([data-theme="home"]) .content-map li>button.map-featured{bo
   .desktop-sidebar{padding:14px 12px}
   .sidebar-brand{margin-bottom:8px;padding:4px 6px}
   .sidebar-brand img{max-width:132px;max-height:75px;object-fit:contain}
+  #sidebar-edition-footer{margin-top:6px!important;padding-top:7px!important;font-size:.76rem!important}
   .sidebar-search{height:36px;margin-bottom:8px}
   .sidebar-nav{gap:2px}
   .sidebar-nav button{min-height:45px;padding:4px 7px;font-size:.82rem}

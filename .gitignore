@@ -16,3 +16,4 @@ dist-installer/
 Thumbs.db
 .vscode/
 .idea/
+repomix-output.xml
