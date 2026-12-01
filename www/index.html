@@ -29,17 +29,22 @@
       <button data-route="health" data-nav-section="salud"><img src="assets/visual/salud.png" alt=""><span>Salud y bienestar</span></button>
       <button data-route="education" data-nav-section="educacion"><img src="assets/visual/educ.png" alt=""><span>Educación y herramientas para la vida</span></button>
     </nav>
+    <nav class="sidebar-personal" aria-label="Tu espacio">
+      <button type="button" data-route="updates" data-nav-personal="updates"><span aria-hidden="true">▤</span>Novedades</button>
+      <button type="button" data-route="favorites" data-nav-personal="favorites"><span aria-hidden="true">☆</span>Favoritos</button>
+      <button type="button" data-route="profile" data-nav-personal="profile"><span aria-hidden="true">◯</span>Mi perfil</button>
+    </nav>
   </aside>
-  <div class="reading-position" id="reading-position" hidden>
-    <div class="reading-position-line">
-      <button class="reading-back" id="back" type="button" aria-label="Volver" hidden>←</button>
-      <div class="reading-position-labels"><strong id="reading-article-title"></strong><span id="reading-current-part"></span></div>
-      <button type="button" class="reading-index-toggle" id="reading-index-toggle" aria-expanded="false" aria-controls="reading-index">Índice <span aria-hidden="true">⌄</span></button>
-    </div>
-    <div class="reading-progress" aria-hidden="true"><span id="reading-progress-fill"></span></div>
-    <nav class="reading-index" id="reading-index" aria-label="Índice del apartado" hidden></nav>
-  </div>
   <main id="contenido" tabindex="-1"></main>
+  <aside class="reading-position" id="reading-position" aria-label="Navegación por subtítulos" hidden>
+    <div class="reading-rail-head">
+      <button type="button" class="reading-index-toggle" id="reading-index-toggle" aria-expanded="false" aria-controls="reading-index">Índice <span aria-hidden="true">☰</span></button>
+      <strong id="reading-article-title"></strong>
+    </div>
+    <span class="visually-hidden" id="reading-current-part"></span>
+    <nav class="reading-index" id="reading-index" aria-label="Partes de esta entrada" hidden></nav>
+  </aside>
+  <button id="back" type="button" hidden aria-hidden="true"></button>
   <button class="back-to-top" id="back-to-top" aria-label="Volver arriba">↑<span>Arriba</span></button>
   <dialog id="notebook-welcome" class="notebook-welcome" aria-labelledby="notebook-welcome-title">
     <div class="welcome-icon" aria-hidden="true">⌁</div>
@@ -50,6 +55,7 @@
   </dialog>
   <script src="data.js"></script>
   <script src="search.js"></script>
+  <script src="personal.js"></script>
   <script src="app.js"></script>
 </body>
 </html>
