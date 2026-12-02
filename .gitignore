@@ -1,12 +1,19 @@
 # Artefactos producidos por las distintas propuestas de empaquetado
 node_modules/
 target/
-src-tauri/target/
+src-tauri/target/.fingerprint/
+src-tauri/target/build/
+src-tauri/target/deps/
+src-tauri/target/examples/
+src-tauri/target/incremental/
+src-tauri/target/nsis/
+src-tauri/target/resources/
+src-tauri/target/wix/
+src-tauri/target/*.*
 out/
 build/
 dist-installer/
 *.msi
-*.exe
 *.msix
 *.appx
 *.log
