@@ -9,7 +9,6 @@ src-tauri/target/incremental/
 src-tauri/target/nsis/
 src-tauri/target/resources/
 src-tauri/target/wix/
-src-tauri/target/*.*
 out/
 build/
 dist-installer/
