@@ -31,9 +31,6 @@
       "icons/icon.ico"
     ],
     "windows": {
-      "webviewInstallMode": {
-        "type": "offlineInstaller"
-      },
       "wix": {
         "language": "es-ES"
       },
