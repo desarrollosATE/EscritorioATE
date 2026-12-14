@@ -1,0 +1,133 @@
+{
+  "catalog_version": "2026-12-14-inicial",
+  "consent_version": "2026-12-14-v1",
+  "sectors": [
+    {
+      "id": "administracion-central",
+      "label": "Administración Central / Ministerios",
+      "workplaces": [
+        "Casa de Gobierno",
+        "Ministerio de Economía",
+        "Ministerio de Gobierno e Innovación Pública",
+        "Ministerio de Justicia y Seguridad",
+        "Ministerio de Obras Públicas",
+        "Ministerio de Desarrollo Productivo",
+        "Ministerio de Igualdad y Desarrollo Humano",
+        "Ministerio de Trabajo, Empleo y Seguridad Social",
+        "Otro"
+      ]
+    },
+    {
+      "id": "salud",
+      "label": "Salud",
+      "workplaces": [
+        "Hospital Dr. José María Cullen",
+        "Hospital J. B. Iturraspe",
+        "Hospital de Niños Dr. Orlando Alassia",
+        "Hospital Mira y López",
+        "Hospital Protomédico Manuel Rodríguez",
+        "Hospital Provincial de Rosario",
+        "Hospital Centenario (Rosario)",
+        "Hospital Eva Perón (Granadero Baigorria)",
+        "Hospital Jaime Ferré (Rafaela)",
+        "Hospital Central de Reconquista",
+        "Hospital Alejandro Gutiérrez (Venado Tuerto)",
+        "Centro de Salud / SAMCo",
+        "Otro"
+      ]
+    },
+    {
+      "id": "educacion",
+      "label": "Educación (Asistentes Escolares / Ministerio)",
+      "workplaces": [
+        "Escuela Primaria Provincial",
+        "Escuela Secundaria Provincial",
+        "Jardín de Infantes Provincial",
+        "Escuela de Educación Especial",
+        "Ministerio de Educación / Regional",
+        "Comedor Escolar",
+        "Otro"
+      ]
+    },
+    {
+      "id": "organismos-descentralizados",
+      "label": "Organismos Descentralizados y Autárquicos",
+      "workplaces": [
+        "API (Administración Provincial de Impuestos)",
+        "IAPOS",
+        "Caja de Jubilaciones y Pensiones",
+        "EPE (Empresa Provincial de la Energía)",
+        "ASSA (Aguas Santafesinas)",
+        "Lotería de Santa Fe",
+        "Dirección Provincial de Vialidad",
+        "Otro"
+      ]
+    },
+    {
+      "id": "municipios-comunas",
+      "label": "Municipios y Comunas",
+      "workplaces": [
+        "Municipalidad",
+        "Comuna",
+        "Otro"
+      ]
+    },
+    {
+      "id": "nacional",
+      "label": "Organismos Nacionales en Santa Fe",
+      "workplaces": [
+        "ANSES",
+        "PAMI",
+        "INTA / INTI / CONICET",
+        "SENASA",
+        "Otro"
+      ]
+    },
+    {
+      "id": "jubilados",
+      "label": "Jubiladas y Jubilados",
+      "workplaces": [
+        "Sector Pasivo ATE Santa Fe",
+        "Otro"
+      ]
+    },
+    {
+      "id": "otro",
+      "label": "Otro sector",
+      "workplaces": [
+        "Otro"
+      ]
+    }
+  ],
+  "localities": [
+    "Santa Fe",
+    "Santo Tomé",
+    "Rosario",
+    "Rafaela",
+    "Reconquista",
+    "Venado Tuerto",
+    "Esperanza",
+    "San Lorenzo",
+    "Villa Gobernador Gálvez",
+    "Villa Constitución",
+    "Casilda",
+    "Cañada de Gómez",
+    "San Justo",
+    "Vera",
+    "San Cristóbal",
+    "Tostado",
+    "Gálvez",
+    "Coronda",
+    "Sunchales",
+    "Firmat",
+    "Otra"
+  ],
+  "scales": [
+    "Planta permanente",
+    "Planta transitoria / Contratado",
+    "Asistente escolar",
+    "Profesional de la salud",
+    "Jubilado / Pensionado",
+    "Otro"
+  ]
+}

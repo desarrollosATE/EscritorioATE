@@ -4,6 +4,7 @@ use std::env;
 use std::fs::{self, File};
 use std::io::{self, Read};
 use std::path::PathBuf;
+use std::process::Command;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::thread;
 use std::time::Duration;
@@ -12,31 +13,39 @@ use tauri::{Emitter, Manager};
 use winreg::enums::*;
 use winreg::RegKey;
 
+#[cfg(target_os = "windows")]
+use std::os::windows::process::CommandExt;
+
 // Endpoint público definitivo de actualizaciones editoriales (GitHub Releases)
 const MANIFEST_URL: &str =
     "https://github.com/desarrollosATE/EscritorioATE/releases/latest/download/manifest.json";
+// Endpoint HTTPS del registro de perfil y garantía (Firebase Cloud Functions — ate-escritorio-registro)
+const PROFILE_ENDPOINT_URL: &str =
+    "https://us-central1-ate-escritorio-registro.cloudfunctions.net/registrarPerfil";
+const APP_VERSION: &str = env!("CARGO_PKG_VERSION");
 const USER_AGENT: &str = "Escritorio-ATE/0.1.0 (+https://github.com/desarrollosATE/EscritorioATE)";
 
 static ACTUALIZACION_EN_CURSO: AtomicBool = AtomicBool::new(false);
+static SINCRONIZACION_PERFIL_EN_CURSO: AtomicBool = AtomicBool::new(false);
 
-struct UpdateGuard;
+struct AtomicGuard(&'static AtomicBool);
 
-impl UpdateGuard {
-    fn try_acquire() -> Option<Self> {
-        if ACTUALIZACION_EN_CURSO
+impl AtomicGuard {
+    fn try_acquire(flag: &'static AtomicBool) -> Option<Self> {
+        if flag
             .compare_exchange(false, true, Ordering::SeqCst, Ordering::SeqCst)
             .is_ok()
         {
-            Some(Self)
+            Some(Self(flag))
         } else {
             None
         }
     }
 }
 
-impl Drop for UpdateGuard {
+impl Drop for AtomicGuard {
     fn drop(&mut self) {
-        ACTUALIZACION_EN_CURSO.store(false, Ordering::SeqCst);
+        self.0.store(false, Ordering::SeqCst);
     }
 }
 
@@ -59,6 +68,82 @@ pub struct UpdateResponse {
 #[derive(Debug, Serialize, Deserialize)]
 struct ActiveVersionPointer {
     pub current_version: String,
+}
+
+#[derive(Debug, Serialize, Deserialize, Clone, Default)]
+pub struct DeviceIdentity {
+    pub bios_serial: String,
+    pub baseboard_serial: String,
+    pub hardware_uuid: String,
+    pub manufacturer: String,
+    pub model: String,
+    pub primary_serial: String,
+    pub primary_kind: String,
+}
+
+#[derive(Debug, Serialize, Deserialize, Clone, Default)]
+pub struct ProfileIdentityInput {
+    pub full_name: String,
+    pub dni: String,
+    pub email: String,
+    pub phone: String,
+}
+
+#[derive(Debug, Serialize, Deserialize, Clone, Default)]
+pub struct ProfileWorkInput {
+    pub sector: String,
+    pub locality: String,
+    pub workplace: String,
+    pub workplace_other: String,
+    pub role_or_scale: String,
+}
+
+#[derive(Debug, Serialize, Deserialize, Clone)]
+pub struct ProfileSubmission {
+    pub consent_accepted: bool,
+    pub consent_version: String,
+    pub identity: ProfileIdentityInput,
+    pub work: ProfileWorkInput,
+}
+
+#[derive(Debug, Serialize, Deserialize, Clone)]
+pub struct LocalProfileState {
+    pub sync_status: String, // "pending" | "synced"
+    pub receipt_code: Option<String>,
+    pub registered_at: Option<String>,
+    pub updated_at: Option<String>,
+    pub last_error: Option<String>,
+    pub consent_accepted: bool,
+    pub consent_version: String,
+    pub identity: ProfileIdentityInput,
+    pub work: ProfileWorkInput,
+    pub device: DeviceIdentity,
+    pub editorial_version: String,
+}
+
+#[derive(Debug, Serialize)]
+struct ProfileApiPayload<'a> {
+    consent_accepted: bool,
+    consent_version: &'a str,
+    identity: &'a ProfileIdentityInput,
+    work: &'a ProfileWorkInput,
+    device: &'a DeviceIdentity,
+    app: ProfileApiApp<'a>,
+}
+
+#[derive(Debug, Serialize)]
+struct ProfileApiApp<'a> {
+    app_version: &'a str,
+    editorial_version: &'a str,
+}
+
+#[derive(Debug, Deserialize)]
+struct ProfileApiResponse {
+    ok: bool,
+    receipt_code: Option<String>,
+    registered_at: Option<String>,
+    updated_at: Option<String>,
+    error: Option<String>,
 }
 
 // --- UTILIDADES ---
@@ -96,6 +181,219 @@ fn obtener_directorio_contenido_activo() -> Option<PathBuf> {
 
     if version_dir.join("index.html").exists() {
         Some(version_dir)
+    } else {
+        None
+    }
+}
+
+fn limpiar_serial_oem(raw: &str) -> String {
+    let trimmed = raw.trim();
+    let lower = trimmed.to_ascii_lowercase();
+    if trimmed.is_empty()
+        || matches!(
+            lower.as_str(),
+            "default string"
+                | "to be filled by o.e.m."
+                | "to be filled by oem"
+                | "system serial number"
+                | "none"
+                | "n/a"
+                | "not specified"
+                | "0"
+                | "00000000"
+                | "00000000-0000-0000-0000-000000000000"
+                | "ffffffff-ffff-ffff-ffff-ffffffffffff"
+        )
+    {
+        String::new()
+    } else {
+        trimmed.to_string()
+    }
+}
+
+fn leer_identidad_hardware_windows() -> DeviceIdentity {
+    #[derive(Deserialize, Default)]
+    struct RawHw {
+        bios_serial: Option<String>,
+        product_serial: Option<String>,
+        baseboard_serial: Option<String>,
+        hardware_uuid: Option<String>,
+        manufacturer: Option<String>,
+        model: Option<String>,
+    }
+
+    let ps_script = r#"
+$bios = (Get-CimInstance Win32_BIOS -ErrorAction SilentlyContinue | Select-Object -First 1 -ExpandProperty SerialNumber)
+$prod = (Get-CimInstance Win32_ComputerSystemProduct -ErrorAction SilentlyContinue | Select-Object -First 1)
+$board = (Get-CimInstance Win32_BaseBoard -ErrorAction SilentlyContinue | Select-Object -First 1 -ExpandProperty SerialNumber)
+$cs = (Get-CimInstance Win32_ComputerSystem -ErrorAction SilentlyContinue | Select-Object -First 1)
+[pscustomobject]@{
+  bios_serial = [string]$bios
+  product_serial = [string]$prod.IdentifyingNumber
+  baseboard_serial = [string]$board
+  hardware_uuid = [string]$prod.UUID
+  manufacturer = [string]$cs.Manufacturer
+  model = [string]$cs.Model
+} | ConvertTo-Json -Compress
+"#;
+
+    let mut cmd = Command::new("powershell.exe");
+    cmd.args([
+        "-NoProfile",
+        "-NonInteractive",
+        "-WindowStyle",
+        "Hidden",
+        "-Command",
+        ps_script,
+    ]);
+    #[cfg(target_os = "windows")]
+    {
+        const CREATE_NO_WINDOW: u32 = 0x08000000;
+        cmd.creation_flags(CREATE_NO_WINDOW);
+    }
+
+    let raw: RawHw = cmd
+        .output()
+        .ok()
+        .and_then(|out| {
+            if out.status.success() {
+                String::from_utf8(out.stdout).ok()
+            } else {
+                None
+            }
+        })
+        .and_then(|txt| serde_json::from_str::<RawHw>(txt.trim()).ok())
+        .unwrap_or_default();
+
+    let bios_primary = limpiar_serial_oem(raw.bios_serial.as_deref().unwrap_or(""));
+    let product_serial = limpiar_serial_oem(raw.product_serial.as_deref().unwrap_or(""));
+    let bios_serial = if !bios_primary.is_empty() {
+        bios_primary
+    } else {
+        product_serial
+    };
+    let baseboard_serial = limpiar_serial_oem(raw.baseboard_serial.as_deref().unwrap_or(""));
+    let hardware_uuid = limpiar_serial_oem(raw.hardware_uuid.as_deref().unwrap_or(""));
+    let manufacturer = raw.manufacturer.unwrap_or_default().trim().to_string();
+    let model = raw.model.unwrap_or_default().trim().to_string();
+
+    let (primary_serial, primary_kind) = if !bios_serial.is_empty() {
+        (bios_serial.clone(), "bios_serial".to_string())
+    } else if !baseboard_serial.is_empty() {
+        (baseboard_serial.clone(), "baseboard_serial".to_string())
+    } else if !hardware_uuid.is_empty() {
+        (hardware_uuid.clone(), "hardware_uuid".to_string())
+    } else {
+        (String::new(), "none".to_string())
+    };
+
+    DeviceIdentity {
+        bios_serial,
+        baseboard_serial,
+        hardware_uuid,
+        manufacturer,
+        model,
+        primary_serial,
+        primary_kind,
+    }
+}
+
+fn leer_perfil_local() -> Option<LocalProfileState> {
+    let data_dir = obtener_directorio_datos().ok()?;
+    let path = data_dir.join("profile.json");
+    let raw = fs::read_to_string(&path).ok()?;
+    serde_json::from_str(&raw).ok()
+}
+
+fn escribir_perfil_local(state: &LocalProfileState) -> Result<(), String> {
+    let data_dir = obtener_directorio_datos()?;
+    let path = data_dir.join("profile.json");
+    let tmp = data_dir.join("profile.json.tmp");
+    let serialized = serde_json::to_string_pretty(state).map_err(|e| e.to_string())?;
+    fs::write(&tmp, serialized).map_err(|e| e.to_string())?;
+    fs::rename(&tmp, &path).map_err(|e| e.to_string())?;
+    Ok(())
+}
+
+fn intentar_enviar_perfil_a_servidor(state: &mut LocalProfileState) -> Result<bool, String> {
+    if !state.consent_accepted {
+        return Err("Falta aceptar el consentimiento informado.".to_string());
+    }
+    let client = reqwest::blocking::Client::builder()
+        .user_agent(USER_AGENT)
+        .connect_timeout(Duration::from_secs(15))
+        .timeout(Duration::from_secs(25))
+        .build()
+        .map_err(|e| e.to_string())?;
+
+    let payload = ProfileApiPayload {
+        consent_accepted: state.consent_accepted,
+        consent_version: &state.consent_version,
+        identity: &state.identity,
+        work: &state.work,
+        device: &state.device,
+        app: ProfileApiApp {
+            app_version: APP_VERSION,
+            editorial_version: &state.editorial_version,
+        },
+    };
+
+    let response = match client.post(PROFILE_ENDPOINT_URL).json(&payload).send() {
+        Ok(resp) => resp,
+        Err(err) => {
+            state.sync_status = "pending".to_string();
+            state.last_error = Some(format!(
+                "Sin conexión o servidor temporalmente inaccesible ({}). Se enviará automáticamente al conectar.",
+                err
+            ));
+            let _ = escribir_perfil_local(state);
+            return Ok(false);
+        }
+    };
+
+    let status = response.status();
+    let parsed: Result<ProfileApiResponse, _> = response.json();
+
+    match (status.is_success(), parsed) {
+        (true, Ok(body)) if body.ok => {
+            state.sync_status = "synced".to_string();
+            state.receipt_code = body.receipt_code.or(state.receipt_code.clone());
+            state.registered_at = body.registered_at.or(state.registered_at.clone());
+            state.updated_at = body.updated_at;
+            state.last_error = None;
+            escribir_perfil_local(state)?;
+            Ok(true)
+        }
+        (false, Ok(body)) => {
+            let msg = body
+                .error
+                .unwrap_or_else(|| format!("El servidor rechazó el registro (HTTP {}).", status));
+            state.sync_status = "pending".to_string();
+            state.last_error = Some(msg.clone());
+            let _ = escribir_perfil_local(state);
+            Err(msg)
+        }
+        _ => {
+            state.sync_status = "pending".to_string();
+            state.last_error = Some(format!(
+                "Respuesta inesperada del servidor (HTTP {}). Se reintentará automáticamente.",
+                status
+            ));
+            let _ = escribir_perfil_local(state);
+            Ok(false)
+        }
+    }
+}
+
+fn sincronizar_perfil_pendiente_interno() -> Option<LocalProfileState> {
+    let _guard = AtomicGuard::try_acquire(&SINCRONIZACION_PERFIL_EN_CURSO)?;
+    let mut state = leer_perfil_local()?;
+    if state.sync_status != "pending" || !state.consent_accepted {
+        return None;
+    }
+    state.editorial_version = obtener_version_editorial_actual();
+    if let Ok(true) = intentar_enviar_perfil_a_servidor(&mut state) {
+        Some(state)
     } else {
         None
     }
@@ -153,12 +451,11 @@ fn ejecutar_ciclo_actualizacion(
     manifest_url: &str,
     solo_si_es_nueva: bool,
 ) -> Result<Option<UpdateResponse>, String> {
-    let _guard = match UpdateGuard::try_acquire() {
+    let _guard = match AtomicGuard::try_acquire(&ACTUALIZACION_EN_CURSO) {
         Some(g) => g,
         None => return Ok(None),
     };
 
-    // Cliente rápido para consultar el manifiesto JSON (sin colgar hilos si no hay red)
     let manifest_client = reqwest::blocking::Client::builder()
         .user_agent(USER_AGENT)
         .connect_timeout(Duration::from_secs(15))
@@ -166,7 +463,6 @@ fn ejecutar_ciclo_actualizacion(
         .build()
         .map_err(|e| e.to_string())?;
 
-    // 1. Obtener y validar manifiesto
     let manifest: ManifestUpdate = manifest_client
         .get(manifest_url)
         .send()
@@ -181,7 +477,6 @@ fn ejecutar_ciclo_actualizacion(
 
     let version_anterior = obtener_version_activa_id();
 
-    // Si es consulta automática en segundo plano y ya tenemos esa versión activa, salir sin descargar
     if solo_si_es_nueva {
         if let Some(ref activa) = version_anterior {
             if activa == &manifest.version {
@@ -198,7 +493,6 @@ fn ejecutar_ciclo_actualizacion(
 
     let temp_zip_path = downloads_dir.join(format!("{}.zip.tmp", manifest.version));
 
-    // Cliente separado para descargar el ZIP completo (~150-200 MB en conexiones hogareñas)
     let download_client = reqwest::blocking::Client::builder()
         .user_agent(USER_AGENT)
         .connect_timeout(Duration::from_secs(20))
@@ -206,7 +500,6 @@ fn ejecutar_ciclo_actualizacion(
         .build()
         .map_err(|e| e.to_string())?;
 
-    // 2. Descarga del ZIP
     let mut response = download_client
         .get(&manifest.package_url)
         .send()
@@ -226,7 +519,6 @@ fn ejecutar_ciclo_actualizacion(
             .map_err(|e| format!("Error guardando archivo ZIP: {}", e))?;
     }
 
-    // 3. Verificación SHA-256 byte por byte
     let mut hasher = Sha256::new();
     {
         let mut file_to_hash = File::open(&temp_zip_path)
@@ -251,7 +543,6 @@ fn ejecutar_ciclo_actualizacion(
         ));
     }
 
-    // 4. Extracción en carpeta aislada
     let target_version_dir = versions_dir.join(&manifest.version);
     if target_version_dir.exists() {
         let _ = fs::remove_dir_all(&target_version_dir);
@@ -284,7 +575,6 @@ fn ejecutar_ciclo_actualizacion(
         }
     }
 
-    // 5. Validación de contenido
     if !target_version_dir.join("index.html").exists() {
         let _ = fs::remove_dir_all(&target_version_dir);
         let _ = fs::remove_file(&temp_zip_path);
@@ -293,7 +583,6 @@ fn ejecutar_ciclo_actualizacion(
         );
     }
 
-    // 6. Actualización atómica de active_version.json
     let pointer = ActiveVersionPointer {
         current_version: manifest.version.clone(),
     };
@@ -306,7 +595,6 @@ fn ejecutar_ciclo_actualizacion(
 
     let _ = fs::remove_file(&temp_zip_path);
 
-    // 7. Conservar solo la versión activa y la anterior (rollback) para no llenar el disco
     limpiar_versiones_antiguas(&versions_dir, &manifest.version, version_anterior.as_deref());
 
     Ok(Some(UpdateResponse {
@@ -354,6 +642,59 @@ fn verificar_actualizacion_en_segundo_plano(app_handle: tauri::AppHandle) {
         if let Ok(Some(update_info)) = ejecutar_ciclo_actualizacion(MANIFEST_URL, true) {
             let _ = app_handle.emit("actualizacion-editorial-lista", update_info);
         }
+        if let Some(synced) = sincronizar_perfil_pendiente_interno() {
+            let _ = app_handle.emit("perfil-sincronizado", synced);
+        }
+    });
+}
+
+#[tauri::command]
+fn obtener_identidad_equipo() -> DeviceIdentity {
+    leer_identidad_hardware_windows()
+}
+
+#[tauri::command]
+fn obtener_perfil_local() -> Option<LocalProfileState> {
+    leer_perfil_local()
+}
+
+#[tauri::command]
+fn guardar_y_enviar_perfil(payload: ProfileSubmission) -> Result<LocalProfileState, String> {
+    if !payload.consent_accepted {
+        return Err(
+            "Tenés que aceptar el consentimiento informado antes de guardar y enviar tus datos."
+                .to_string(),
+        );
+    }
+    let existing = leer_perfil_local();
+    let device = leer_identidad_hardware_windows();
+    let editorial_version = obtener_version_editorial_actual();
+
+    let mut state = LocalProfileState {
+        sync_status: "pending".to_string(),
+        receipt_code: existing.as_ref().and_then(|s| s.receipt_code.clone()),
+        registered_at: existing.as_ref().and_then(|s| s.registered_at.clone()),
+        updated_at: existing.as_ref().and_then(|s| s.updated_at.clone()),
+        last_error: None,
+        consent_accepted: payload.consent_accepted,
+        consent_version: payload.consent_version,
+        identity: payload.identity,
+        work: payload.work,
+        device,
+        editorial_version,
+    };
+
+    escribir_perfil_local(&state)?;
+    intentar_enviar_perfil_a_servidor(&mut state)?;
+    Ok(state)
+}
+
+#[tauri::command]
+fn sincronizar_perfil_pendiente(app_handle: tauri::AppHandle) {
+    thread::spawn(move || {
+        if let Some(synced) = sincronizar_perfil_pendiente_interno() {
+            let _ = app_handle.emit("perfil-sincronizado", synced);
+        }
     });
 }
 
@@ -368,14 +709,16 @@ pub fn run() {
         .setup(|app| {
             let app_handle = app.handle().clone();
 
-            // Hilo en segundo plano: reintenta al arrancar (esperando Wi-Fi en inicio automático
-            // de Windows) y luego vuelve a consultar periódicamente sin bloquear la UI offline.
             thread::spawn(move || {
                 let mut reintentos_offline = 0u32;
                 let mut espera = Duration::from_secs(5);
 
                 loop {
                     thread::sleep(espera);
+
+                    if let Some(synced) = sincronizar_perfil_pendiente_interno() {
+                        let _ = app_handle.emit("perfil-sincronizado", synced);
+                    }
 
                     match ejecutar_ciclo_actualizacion(MANIFEST_URL, true) {
                         Ok(Some(update_info)) => {
@@ -410,7 +753,6 @@ pub fn run() {
                 relative_path
             };
 
-            // 1. Intentar servir desde la versión activa descargada en %LOCALAPPDATA%
             if let Some(active_dir) = obtener_directorio_contenido_activo() {
                 let local_file_path = active_dir.join(target_file);
                 if local_file_path.exists() && local_file_path.is_file() {
@@ -425,7 +767,6 @@ pub fn run() {
                 }
             }
 
-            // 2. Fallback: Servir los assets empaquetados de fábrica
             let app_handle = ctx.app_handle();
             if let Some(asset) = app_handle.asset_resolver().get(target_file.to_string()) {
                 return Response::builder()
@@ -444,7 +785,11 @@ pub fn run() {
             abrir_recurso,
             obtener_version_editorial_actual,
             actualizar_contenido_editorial,
-            verificar_actualizacion_en_segundo_plano
+            verificar_actualizacion_en_segundo_plano,
+            obtener_identidad_equipo,
+            obtener_perfil_local,
+            guardar_y_enviar_perfil,
+            sincronizar_perfil_pendiente
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

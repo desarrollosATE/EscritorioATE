@@ -26,6 +26,60 @@
     },
     async verificarActualizacion() {
       return await invocar('verificar_actualizacion_en_segundo_plano');
+    },
+    async obtenerIdentidadEquipo() {
+      if (!isTauri) {
+        return {
+          bios_serial: '',
+          baseboard_serial: '',
+          hardware_uuid: '',
+          manufacturer: 'Vista previa web',
+          model: 'Sin acceso a hardware',
+          primary_serial: '',
+          primary_kind: 'none',
+        };
+      }
+      return await invocar('obtener_identidad_equipo');
+    },
+    async obtenerPerfilLocal() {
+      if (!isTauri) {
+        try {
+          return JSON.parse(window.localStorage.getItem('escritorio-ate:perfil:preview') || 'null');
+        } catch {
+          return null;
+        }
+      }
+      return await invocar('obtener_perfil_local');
+    },
+    async guardarYEnviarPerfil(payload) {
+      if (!isTauri) {
+        const preview = {
+          sync_status: 'pending',
+          receipt_code: null,
+          registered_at: null,
+          updated_at: new Date().toISOString(),
+          last_error: 'En vista previa web no se realiza el envío real; instalá Escritorio ATE en Windows.',
+          ...payload,
+          device: {
+            bios_serial: '',
+            baseboard_serial: '',
+            hardware_uuid: '',
+            manufacturer: 'Vista previa web',
+            model: '',
+            primary_serial: '',
+            primary_kind: 'none',
+          },
+          editorial_version: 'vista-previa',
+        };
+        try {
+          window.localStorage.setItem('escritorio-ate:perfil:preview', JSON.stringify(preview));
+        } catch {}
+        return preview;
+      }
+      return await invocar('guardar_y_enviar_perfil', { payload });
+    },
+    async sincronizarPerfilPendiente() {
+      return await invocar('sincronizar_perfil_pendiente');
     }
   };
 
