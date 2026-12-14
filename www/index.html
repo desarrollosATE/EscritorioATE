@@ -108,6 +108,14 @@
           window.location.reload();
         });
       }
+
+      // 3. Re-chequear inmediatamente cuando la notebook recupera conexión a internet
+      window.addEventListener('online', () => {
+        const invokeFn = window.__TAURI__?.core?.invoke || window.__TAURI_INTERNALS__?.invoke;
+        if (typeof invokeFn === 'function') {
+          invokeFn('verificar_actualizacion_en_segundo_plano').catch(() => {});
+        }
+      });
     })();
   </script>
 </body>

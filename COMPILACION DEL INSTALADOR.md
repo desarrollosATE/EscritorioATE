@@ -20,12 +20,9 @@ Antes de clonar el proyecto, la máquina donde se compilará debe contar con:
 Abrí una terminal de **PowerShell** en la carpeta donde quieras alojar el código y ejecutá:
 
 ```powershell
-git clone https://github.com/patorodriguez/escritorio-ate-offline.git
-cd escritorio-ate-offline
-git checkout implemetacion-ejecutable-tauri
+git clone https://github.com/desarrollosATE/EscritorioATE.git
+cd EscritorioATE
 ```
-
-*(Nota: verificá que el nombre de la rama se escriba exactamente `implemetacion-ejecutable-tauri`).*
 
 ---
 
@@ -33,8 +30,8 @@ git checkout implemetacion-ejecutable-tauri
 
 1. **Endpoint de actualizaciones (`src-tauri/src/lib.rs`):**
    Revisá la constante `MANIFEST_URL` al inicio de `src-tauri/src/lib.rs`:
+   * Producción / GitHub Releases: `"https://github.com/desarrollosATE/EscritorioATE/releases/latest/download/manifest.json"`
    * Para pruebas locales: `"http://localhost:8080/manifest.json"`
-   * Para ensayo remoto o producción: reemplazar por la URL HTTPS definitiva del servidor antes de compilar.
 2. **Modo offline de WebView2 (`src-tauri/tauri.conf.json`):**
    Confirmá que dentro de `"bundle" -> "windows"` figure `"webviewInstallMode": { "type": "offlineInstaller" }` para que el instalador incluya el runtime de WebView2 (~450 MB totales) y no dependa de internet durante el aprovisionamiento. EN CASO DE NO NECESITARLO BORRÁ ESAS DOS LINEAS DEL JSON, EL EXE TENDRÁ ALREDEDOR DE 150 MB.
 

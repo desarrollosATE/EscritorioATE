@@ -23,6 +23,9 @@
     },
     async actualizarContenido(manifestUrl) {
       return await invocar('actualizar_contenido_editorial', { manifestUrl });
+    },
+    async verificarActualizacion() {
+      return await invocar('verificar_actualizacion_en_segundo_plano');
     }
   };
 
