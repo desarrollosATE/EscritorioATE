@@ -91,20 +91,61 @@
         console.error('Error consultando edición:', err);
       }
 
-      // 2. Escuchar evento de actualización descargada en segundo plano
+      // 2. Aplicar actualización descargada automáticamente sin interrumpir lectura ni formularios
+      let pendingUpdateVersion = null;
+      const isSafeToReloadNow = () => {
+        const homeActive = document
+          .querySelector('[data-nav-section="home"]')
+          ?.classList.contains('active');
+        const dialogOpen = Boolean(document.querySelector('dialog[open]'));
+        const editingField = ['INPUT', 'TEXTAREA', 'SELECT'].includes(
+          document.activeElement?.tagName || ''
+        );
+        return Boolean(homeActive) && !dialogOpen && !editingField;
+      };
+
+      const applyPendingUpdateIfSafe = () => {
+        if (pendingUpdateVersion && isSafeToReloadNow()) {
+          pendingUpdateVersion = null;
+          window.location.reload();
+        }
+      };
+
       const listenFn = window.__TAURI__?.event?.listen;
       if (typeof listenFn === 'function') {
         listenFn('actualizacion-editorial-lista', (event) => {
           const payload = event.payload;
-          if (payload && payload.version && readyBox && readyText) {
-            readyText.textContent = `Edición ${payload.version} lista.`;
+          if (!payload || !payload.version) return;
+          pendingUpdateVersion = payload.version;
+          if (isSafeToReloadNow()) {
+            pendingUpdateVersion = null;
+            window.location.reload();
+            return;
+          }
+          // Si está leyendo o escribiendo, no interrumpir: aplicar al volver a Inicio
+          if (readyBox && readyText) {
+            readyText.textContent = `Edición ${payload.version} lista (se aplicará al volver a Inicio).`;
             readyBox.style.display = 'flex';
           }
         });
       }
 
+      document.addEventListener('click', (event) => {
+        if (!pendingUpdateVersion) return;
+        if (event.target.closest('[data-route="home"]')) {
+          pendingUpdateVersion = null;
+          window.location.reload();
+        }
+      });
+
+      const welcomeDialog = document.getElementById('notebook-welcome');
+      if (welcomeDialog) {
+        welcomeDialog.addEventListener('close', applyPendingUpdateIfSafe);
+      }
+
       if (reloadBtn) {
         reloadBtn.addEventListener('click', () => {
+          pendingUpdateVersion = null;
           window.location.reload();
         });
       }
