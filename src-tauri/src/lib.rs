@@ -23,7 +23,7 @@ const MANIFEST_URL: &str =
 const PROFILE_ENDPOINT_URL: &str =
     "https://us-central1-ate-escritorio-registro.cloudfunctions.net/registrarPerfil";
 const APP_VERSION: &str = env!("CARGO_PKG_VERSION");
-const USER_AGENT: &str = "Escritorio-ATE/0.1.0 (+https://github.com/desarrollosATE/EscritorioATE)";
+const USER_AGENT: &str = "Escritorio-ATE/1.0.0 (+https://github.com/desarrollosATE/EscritorioATE)";
 
 static ACTUALIZACION_EN_CURSO: AtomicBool = AtomicBool::new(false);
 static SINCRONIZACION_PERFIL_EN_CURSO: AtomicBool = AtomicBool::new(false);

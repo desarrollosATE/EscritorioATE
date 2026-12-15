@@ -1,7 +1,7 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "Escritorio ATE",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "identifier": "ar.org.ate.escritorio",
   "build": {
     "frontendDist": "../www"
@@ -27,6 +27,11 @@
   "bundle": {
     "active": true,
     "targets": "all",
+    "publisher": "ATE CDP Santa Fe",
+    "copyright": "© 2026 ATE CDP Santa Fe",
+    "homepage": "https://www.ate.org",
+    "shortDescription": "Escritorio ATE — Contenidos y herramientas sin conexión",
+    "longDescription": "Escritorio ATE de la Asociación Trabajadores del Estado (ATE CDP Santa Fe): contenidos, derechos, formación y herramientas disponibles sin conexión a internet.",
     "icon": [
       "icons/icon.ico"
     ],

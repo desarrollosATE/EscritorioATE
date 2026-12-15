@@ -1,10 +1,11 @@
 [package]
 name = "app"
-version = "0.1.0"
-description = "A Tauri App"
-authors = ["you"]
+version = "1.0.0"
+description = "Escritorio ATE — Asociación Trabajadores del Estado CDP Santa Fe"
+authors = ["ATE CDP Santa Fe <desarrollos@atevirtual.org>"]
+homepage = "https://www.ate.org"
 license = ""
-repository = ""
+repository = "https://github.com/desarrollosATE/EscritorioATE"
 edition = "2024"
 rust-version = "1.90"
 
