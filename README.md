@@ -1,41 +1,31 @@
-# Escritorio ATE — paquete offline para integración
+# Escritorio ATE — ATE CDP Santa Fe
 
-Este repositorio contiene un corte ejecutable de **Escritorio ATE** destinado a evaluar y construir su aplicación instalable para Windows.
+Aplicación de escritorio offline-first para notebooks Windows 11 x64 entregadas por la **Asociación Trabajadores del Estado (ATE CDP Santa Fe)**, junto con su canal oficial de actualizaciones editoriales por **GitHub Releases**.
 
-No incluye el pipeline editorial, inventarios, extracciones, proformas, fuentes de generación ni herramientas de catalogación. El contenido de `www/` es el producto estático ya generado: HTML, CSS, JavaScript y los documentos y recursos que deben estar disponibles sin conexión en la notebook.
+- **Sitio institucional:** https://www.ate.org
+- **Versión actual del instalador:** `1.0.0` (Tauri 2 + WebView2 Evergreen offline)
+- **Canal de actualizaciones:** `https://github.com/desarrollosATE/EscritorioATE/releases/latest/download/manifest.json`
 
-## Punto de entrada
+## Características principales
 
-La aplicación debe abrir:
+- **Funcionamiento 100 % offline:** todos los contenidos de las seis secciones institucionales, la búsqueda local, los documentos PDF/imágenes y los favoritos funcionan sin conexión a internet.
+- **Instalación institucional (`perMachine`):** se instala para todos los usuarios en `C:\Program Files\Escritorio ATE`, inicia automáticamente maximizado con Windows (`$COMMONSTARTUP\Escritorio ATE.lnk`) y se registra con `SystemComponent = 1` para evitar su eliminación accidental desde cuentas estándar.
+- **Actualización editorial automática y atómica:** al detectar conexión a internet (arranque con reintentos en segundo plano y evento `online` de WebView2), consulta el último Release publicado, descarga el paquete `.zip`, verifica su integridad **SHA-256** byte a byte, actualiza `active_version.json` de forma atómica y aplica la nueva edición automáticamente en Inicio sin interrumpir lectura ni formularios, conservando los favoritos del usuario.
+- **Mi perfil (registro de garantía y futuras actualizaciones por sector):** lee automáticamente el número de serie del equipo (`BIOS/SMBIOS`, con respaldo de placa madre / UUID), muestra los datos en pantalla y los envía únicamente con consentimiento informado explícito al backend Firebase separado (`ate-escritorio-registro`), con cola local offline y comprobante de registro. Los desplegables laborales se editan en `www/profile-catalog.json`.
 
-```text
-www/index.html
-```
+## Compilación del instalador Windows
 
-El paquete utiliza rutas relativas y no necesita un servidor remoto. Los vínculos externos son ampliaciones online y deben abrirse en el navegador predeterminado del sistema. La ausencia de conexión no debe impedir el inicio ni la navegación por el contenido local.
+El repositorio incluye un workflow reproducible en `.github/workflows/build-windows.yml` (**Actions → Compilar instalador Windows → Run workflow**) que genera `Escritorio ATE_1.0.0_x64-setup.exe` y su archivo `.sha256`.
 
-## Alcance de este corte
+Para compilar localmente en Windows con Rust y Visual Studio C++ Build Tools, consultar `COMPILACION DEL INSTALADOR.md`.
 
-- Producto editorial en revisión; todavía puede recibir correcciones de texto y diseño.
-- Objetivo inicial: Windows 11 x64 sobre notebooks de prestaciones moderadas, con 8 GB de RAM.
-- Ventana única iniciada maximizada, no en modo quiosco.
-- Sin backend, autenticación, telemetría ni almacenamiento de datos personales.
-- Sin inteligencia artificial local en el alcance actual.
+## Publicación de actualizaciones editoriales
 
-## Alternativas de integración
+Cada actualización editorial se publica en **GitHub Releases** (marcada como *Latest*) con dos archivos adjuntos:
 
-El contenido puede envolverse con Tauri 2, Electron u otra tecnología que cumpla los requisitos de `INTEGRACION.md`. La propuesta debe mantener el funcionamiento offline y no convertir enlaces externos en dependencias de arranque.
-
-## Uso local para revisión
-
-Puede abrirse `www/index.html` directamente. Para revisar el comportamiento desde un servidor local:
-
-```powershell
-python -m http.server 8000 --directory www
-```
-
-Luego abrir `http://localhost:8000`.
+1. `escritorio-ate-<version>.zip` (contenido de `www/` con `index.html` en la raíz).
+2. `manifest.json` con los campos `version`, `package_url` y `sha256`.
 
 ## Propiedad y uso
 
-Los contenidos y recursos se comparten para trabajo interno y evaluación técnica del proyecto Escritorio ATE. La presencia de un archivo en este repositorio no implica una licencia abierta ni autorización para reutilizarlo fuera del proyecto.
+Los contenidos, recursos gráficos y el código de empaquetado corresponden al proyecto **Escritorio ATE** de **ATE CDP Santa Fe**. La publicación pública del repositorio responde al funcionamiento del canal de distribución de actualizaciones y no implica una licencia abierta de reutilización fuera del proyecto.
