@@ -62,10 +62,20 @@
   <button class="back-to-top" id="back-to-top" aria-label="Volver arriba">↑<span>Arriba</span></button>
   <dialog id="notebook-welcome" class="notebook-welcome" aria-labelledby="notebook-welcome-title">
     <div class="welcome-icon" aria-hidden="true">⌁</div>
-    <h2 id="notebook-welcome-title">Empezá por conocer tu notebook</h2>
-    <p>Una guía para reconocer el equipo, prepararlo para el primer uso y saber cómo cuidarlo.</p>
+    <h2 id="notebook-welcome-title">Conocé Escritorio ATE</h2>
+    <p>Tu espacio de información, derechos y herramientas de ATE Santa Fe, disponible siempre sin conexión a internet.</p>
+    <ul class="welcome-highlights">
+      <li><strong>Completá «Mi perfil»:</strong> registra tu notebook para la garantía (leyendo su serie automáticamente con tu autorización) y permite recibir actualizaciones para tu sector.</li>
+      <li><strong>Secciones y buscador offline:</strong> explorá las 6 áreas temáticas o usá el buscador superior izquierdo sin necesidad de internet.</li>
+      <li><strong>Favoritos:</strong> tocá la estrella (☆) junto al título de cualquier apartado para tenerlo siempre a mano.</li>
+      <li><strong>Novedades automáticas:</strong> al conectarte a Wi-Fi, Escritorio ATE se actualiza solo y muestra los cambios en «Novedades».</li>
+    </ul>
     <label><input type="checkbox" id="welcome-dismiss"> No volver a mostrar esta bienvenida</label>
-    <div class="welcome-actions"><button type="button" id="welcome-later">Seguir explorando</button><button type="button" id="welcome-open">Ver la guía <span aria-hidden="true">→</span></button></div>
+    <div class="welcome-actions">
+      <button type="button" id="welcome-later">Seguir explorando</button>
+      <button type="button" id="welcome-profile">Ir a Mi perfil</button>
+      <button type="button" id="welcome-open">Ver guía de uso <span aria-hidden="true">→</span></button>
+    </div>
   </dialog>
 
   <script src="data.js"></script>

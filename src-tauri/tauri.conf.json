@@ -38,6 +38,7 @@
         "language": "es-ES"
       },
       "nsis": {
+        "installMode": "perMachine",
         "displayLanguageSelector": false,
         "installerHooks": "nsis/installer.nsh"
       }
